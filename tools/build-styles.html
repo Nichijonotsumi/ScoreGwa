@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Rebuild ScoreGwa styles</title>
+    <!-- Needs internet while building. The app itself does not. -->
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: 'rgb(var(--brand-50-rgb) / <alpha-value>)',
+                            100: 'rgb(var(--brand-100-rgb) / <alpha-value>)',
+                            200: 'rgb(var(--brand-200-rgb) / <alpha-value>)',
+                            300: 'rgb(var(--brand-300-rgb) / <alpha-value>)',
+                            400: 'rgb(var(--brand-400-rgb) / <alpha-value>)',
+                            500: 'rgb(var(--brand-500-rgb) / <alpha-value>)',
+                            600: 'rgb(var(--brand-600-rgb) / <alpha-value>)',
+                            700: 'rgb(var(--brand-700-rgb) / <alpha-value>)',
+                            800: 'rgb(var(--brand-800-rgb) / <alpha-value>)',
+                            900: 'rgb(var(--brand-900-rgb) / <alpha-value>)',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body style="font-family: sans-serif; max-width: 36rem; margin: 3rem auto; padding: 0 1rem">
+    <h1>Rebuild ScoreGwa styles</h1>
+    <p>Choose <code>index.html</code>. You get back a copy with fresh Tailwind styles built in; replace the old file with it.</p>
+    <input type="file" id="file" accept=".html">
+    <p id="status" role="status"></p>
+    <script>
+        const BLOCK = /(<style id="built-styles">)[\s\S]*?(<\/style>)/;
+
+        // Let Tailwind scan the app's source, then put the CSS it generates into the app
+        async function build(html) {
+            if (!window.tailwind) throw new Error('Tailwind could not load. Check your internet connection.');
+            if (!BLOCK.test(html)) throw new Error('This file has no built-styles block.');
+            const marker = 'w-[' + Date.now() + 'px]'; // shows when Tailwind has finished this scan
+            const source = document.createElement('div'); // Tailwind's browser build reads class attributes only
+            source.className = [...new Set(html.replace(BLOCK, '').split(/[\s"'`<>\\]+/).filter(s => s.length < 200)), marker].join(' ');
+            document.body.append(source);
+            for (let i = 0; i < 100; i++) {
+                await new Promise(r => setTimeout(r, 100));
+                const css = [...document.querySelectorAll('style')].map(s => s.textContent).find(t => t.includes(marker.slice(3, -1)));
+                if (css) {
+                    source.remove();
+                    const clean = css.replace(/[^{}]*\{[^{}]*\}/g, rule => (rule.includes(marker.slice(3, -1)) ? '' : rule));
+                    return html.replace(BLOCK, (all, open, close) => open + clean.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim() + close);
+                }
+            }
+            throw new Error('Tailwind did not finish. Reload this page and try again.');
+        }
+
+        document.getElementById('file').addEventListener('change', async e => {
+            const status = document.getElementById('status');
+            try {
+                status.textContent = 'Building…';
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(new Blob([await build(await e.target.files[0].text())], { type: 'text/html' }));
+                link.download = 'index.html';
+                link.click();
+                status.textContent = 'Done. Replace your index.html with the downloaded file.';
+            } catch (err) { status.textContent = err.message; }
+        });
+    </script>
+</body>
+</html>

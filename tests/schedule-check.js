@@ -199,6 +199,98 @@ const CS = { name: 'CS 101', units: '3', days: [0, 2], start: '09:00', end: '10:
     check('timetable stretches to early classes', /6 AM/.test(text(a.$('sched-timetable'))));
   }
 
+  // ---- Day-before reminder ----
+  {
+    // CS 101 meets Monday and Wednesday. 2026-12-13 is a Sunday.
+    const open = async (permission, remind) => {
+      const a = await makeApp({ activeTab: 'schedule', schedule: { remind, classes: [{ id: 'c1', ...CS, units: 3 }] } });
+      a.sent = [];
+      a.w.Notification = function (title, o) { a.sent.push(`${title} | ${o.body}`); };
+      a.w.Notification.permission = permission;
+      a.w.Notification.requestPermission = async () => (a.w.Notification.permission = 'granted');
+      a.w.localStorage.removeItem('scoregwa_reminded_on');
+      a.at = (day, hour) => a.w.checkReminder(new a.w.Date(2026, 11, day, hour));
+      return a;
+    };
+    const a = await open('granted', true);
+    a.at(13, 17);
+    check('remind: nothing before 6 PM', a.sent.length === 0);
+    a.at(13, 18);
+    check('remind: Sunday evening announces Monday', a.sent.join() === 'You have a class tomorrow | Monday: CS 101 at 9:00 AM', a.sent.join());
+    a.at(13, 19);
+    check('remind: only once a day', a.sent.length === 1);
+    a.at(14, 20);
+    check('remind: silent when tomorrow is free', a.sent.length === 1);
+    check('remind: says so in the page', /No classes tomorrow/.test(text(a.$('sched-remind-status'))));
+    a.at(15, 18);
+    check('remind: reminds again before the next class day', a.sent.length === 2 && /Wednesday/.test(a.sent[1]), a.sent.join());
+
+    const b = await open('granted', false);
+    b.at(13, 18);
+    check('remind: off by default and silent while off', b.sent.length === 0 && !b.$('sched-remind').checked);
+
+    const c = await open('denied', true);
+    c.at(13, 18);
+    check('remind: falls back to the page when notifications are blocked',
+      c.sent.length === 0 && /class tomorrow/.test(text(c.$('toast-message'))) && /blocked/.test(text(c.$('sched-remind-status'))));
+
+    const e = await open('default', false);
+    e.$('sched-remind').click();
+    await sleep(20);
+    check('remind: turning it on asks permission and is saved', e.w.Notification.permission === 'granted' &&
+      JSON.parse(e.w.localStorage.getItem(STORAGE_KEY)).schedule.remind === true);
+    check('remind: no JS errors', [a, b, c, e].every(x => x.errors.length === 0));
+
+    const f = await makeApp();
+    check('remind: hidden until there is a class', !shown(f.$('sched-reminder')));
+  }
+
+  // ---- Reminder inside a WebToApp APK ----
+  {
+    const a = await makeApp({ activeTab: 'schedule', schedule: { remind: true, classes: [{ id: 'c1', ...CS, units: 3 }] } });
+    // Stands in for Android: an alarm is identified by the Java hash of "tag|time"; setting it again replaces it
+    const javaHash = s => [...s].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) | 0, 0);
+    const alarms = new Map();
+    const shownNow = [];
+    let permission = 'granted';
+    let calls = 0;
+    a.w.NativeBridge = {
+      getNotificationPermissionState: () => permission,
+      requestNotificationPermission: () => permission,
+      openNotificationSettings: () => true,
+      showWebNotification: (title, body) => { shownNow.push(`${title} | ${body}`); return true; },
+      scheduleNotification: json => { const n = JSON.parse(json); calls++; alarms.set(javaHash(`${n.tag}|${n.triggerAt}`), n); return true; }
+    };
+    const now = new a.w.Date(2026, 11, 13, 12); // Sunday noon
+    const soon = () => [...alarms.values()].filter(n => n.triggerAt < now.getTime() + 60 * 86400000).sort((x, y) => x.triggerAt - y.triggerAt);
+    const days = () => [...new Set(soon().map(n => new Date(n.triggerAt).getDay()))].sort().join();
+    a.w.checkReminder(now);
+    check('apk: alarms are set only for the evenings before a class', days() === '0,2' && soon().length === 9, `${days()} x${soon().length}`);
+    check('apk: the first one is tonight at 6 PM and names the class',
+      soon()[0].triggerAt === new Date(2026, 11, 13, 18).getTime() && /Monday: CS 101/.test(soon()[0].body), JSON.stringify(soon()[0]));
+    check('apk: the page says it works when closed', /even when ScoreGwa is closed/.test(text(a.$('sched-remind-status'))));
+    calls = 0;
+    a.w.checkReminder(now);
+    check('apk: nothing is set twice', calls === 0, calls);
+    a.w.checkReminder(new a.w.Date(2026, 11, 13, 19));
+    check('apk: opening the app after the alarm does not remind again', shownNow.length === 0);
+
+    a.w.eval("appState.schedule.classes[0].days = [2]");
+    a.w.checkReminder(now);
+    check('apk: dropping a class day removes its alarms', days() === '2', days());
+    a.w.eval("appState.schedule.classes[0].days = [0, 2]");
+    a.w.checkReminder(now);
+    check('apk: adding it back sets them again', days() === '0,2' && soon().length === 9, `${days()} x${soon().length}`);
+    a.w.eval("appState.schedule.remind = false");
+    a.w.checkReminder(now);
+    check('apk: turning reminders off removes every alarm', soon().length === 0, soon().length);
+    permission = 'denied';
+    a.w.eval("appState.schedule.remind = true");
+    a.w.checkReminder(now);
+    check('apk: nothing is set while notifications are off', soon().length === 0 && /phone settings/.test(text(a.$('sched-remind-status'))));
+    check('apk: no JS errors', a.errors.length === 0, a.errors.join(' | '));
+  }
+
   // ---- Unsafe or damaged data ----
   {
     const a = await makeApp({ activeTab: 'schedule', schedule: { classes: [
