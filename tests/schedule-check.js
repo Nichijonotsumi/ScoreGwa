@@ -109,7 +109,10 @@ const CS = { name: 'CS 101', units: '3', days: [0, 2], start: '09:00', end: '10:
     check('form: modal closes after saving', !shown(a.$('class-modal')));
     check('view: one timetable block per day', a.d.querySelectorAll('#sched-timetable .sched-class').length === 2);
     check('view: summary counts classes and units', text(a.$('sched-summary')) === '1 class · 3 units', text(a.$('sched-summary')));
-    check('view: times use the 12-hour clock', /9:00 AM – 10:30 AM/.test(text(a.$('sched-list'))));
+    check('view: times use the 12-hour clock', /9:00 AM – 10:30 AM/.test(text(a.$('sched-agenda'))));
+    check('list: columns run course, start, end, room, units',
+      [...a.$('sched-list-head').children].map(text).join('|') === 'Course name|Start time|End time|Room|Units|');
+    check('list: values follow the same order', /CS 101.*9:00 AM.*10:30 AM.*Room 204.*Units ?3/.test(text(a.$('sched-list'))), text(a.$('sched-list')));
 
     a.w.openClassModal(saved.id);
     check('edit: form is prefilled', a.$('class-name').value === 'CS 101' &&
@@ -131,6 +134,39 @@ const CS = { name: 'CS 101', units: '3', days: [0, 2], start: '09:00', end: '10:
     del.click();
     check('delete: the second press deletes', a.classes().length === 0);
     check('no JS errors', a.errors.length === 0, a.errors.join(' | '));
+  }
+
+  // ---- Time pickers ----
+  {
+    const a = await makeApp();
+    a.w.openClassModal();
+    const pick = (f, part, v) => a.d.querySelector(`#class-${f}-cs [data-part="${part}"][data-v="${v}"]`).click();
+    const panel = f => a.d.querySelector(`#class-${f}-cs .cs-panel`);
+    check('time: starts empty', text(a.$('class-start-btn')) === 'Select time');
+    a.$('class-start-btn').click();
+    pick('start', 'hour', 9);
+    check('time: picking 9 gives 9:00 AM', a.$('class-start').value === '09:00' && text(a.$('class-start-btn')) === '9:00 AM');
+    check('time: the menu stays open to pick minutes', shown(panel('start')));
+    pick('start', 'minute', '30');
+    check('time: minutes are applied', a.$('class-start').value === '09:30');
+    a.$('class-end-btn').click();
+    check('time: opening one menu closes the other', shown(panel('end')) && !shown(panel('start')));
+    pick('end', 'hour', 1);
+    check('time: the end time lands after the start', a.$('class-end').value === '13:00', a.$('class-end').value);
+    pick('end', 'hour', 12);
+    check('time: 12 PM is noon', a.$('class-end').value === '12:00', a.$('class-end').value);
+    pick('end', 'period', 'AM');
+    check('time: 12 AM is midnight', a.$('class-end').value === '00:00', a.$('class-end').value);
+    const esc = () => a.d.dispatchEvent(new a.w.KeyboardEvent('keydown', { key: 'Escape' }));
+    esc();
+    check('time: Escape closes the menu but not the form', !shown(panel('end')) && shown(a.$('class-modal')));
+    a.$('class-end-btn').click();
+    a.$('class-modal-title').click();
+    check('time: clicking elsewhere closes the menu', !shown(panel('end')));
+    a.w.closeClassModal();
+    a.w.openClassModal();
+    check('time: a new class starts blank again', a.$('class-start').value === '' && text(a.$('class-start-btn')) === 'Select time');
+    check('time: no JS errors', a.errors.length === 0, a.errors.join(' | '));
   }
 
   // ---- Conflicts ----

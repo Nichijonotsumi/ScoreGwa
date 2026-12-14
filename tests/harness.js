@@ -417,7 +417,7 @@ function breakWrites(w) {
     unitsInput.value = '3';
     fire(unitsInput, 'input');
 
-    // ---- editable folder name also changes the sidebar entry ----
+    // ---- Academic Records page and main folder ----
     w.switchTab('years');
     const yearsSec = d.getElementById('section-years');
     const grid = d.getElementById('years-grid');
@@ -429,16 +429,11 @@ function breakWrites(w) {
       recButtons.some(t => /New Folder/.test(t)), recButtons.join(','));
     check('addSubjectFromRecords is gone from the app',
       !/addSubjectFromRecords/.test(html), 'still referenced');
-    check('editable name is on the main folder row inside the grid',
-      !!d.getElementById('records-name') && grid.contains(d.getElementById('records-name')));
-    w.renameRecords('My Records');
-    check('main folder name saved to state', getState().recordsName === 'My Records');
-    check('sidebar section label follows rename', txt(d.getElementById('nav-records-label')) === 'My Records',
-      txt(d.getElementById('nav-records-label')));
-    check('sidebar nav entry (arrowed item) follows rename',
-      txt(d.getElementById('nav-years-label')) === 'My Records', txt(d.getElementById('nav-years-label')));
-    w.switchTab('grade'); w.switchTab('years');
-    check('main folder input keeps renamed value', d.getElementById('records-name').value === 'My Records');
+    check('main folder shows the fixed name Academic Records', /Academic Records/.test(txt(grid)));
+    check('main folder cannot be renamed (no field, button or function)',
+      !grid.querySelector('input') && !grid.querySelector('[aria-label="Rename folder"]') && typeof w.renameRecords === 'undefined');
+    check('sidebar shows Academic Records',
+      txt(d.getElementById('nav-records-label')) === 'Academic Records' && txt(d.getElementById('nav-years-label')) === 'Academic Records');
 
     // ---- "0 subj" -> "0 Subjects" ----
     w.openNewFolderModal();
@@ -551,10 +546,11 @@ function breakWrites(w) {
       semesters: [{ id: 'sem-1', name: 'Semester 1', subjects: [{ id: 's1', name: 'A', weights: { activities: 30, quizzes: 30, exams: 40 }, customCategories: [], activities: [], quizzes: [], exams: [] }] }],
       gwa: { useUnits: true, subjects: [] }
     };
+    legacy.recordsName = 'Test';
     w.localStorage.setItem(STORAGE_KEY, JSON.stringify(legacy));
     const migrated = w.eval('loadState()');
     check('migration: legacy years became folders', migrated.folders.length === 1);
-    check('migration: records name defaults to Academic Records', migrated.recordsName === 'Academic Records');
+    check('migration: an old custom records name is dropped', !('recordsName' in migrated));
     check('migration: units 3 + done false added', migrated.semesters[0].subjects.every(s => s.units === 3 && s.done === false));
     check('no JS errors overall', errors.length === 0, errors.join(' | '));
   }
