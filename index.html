@@ -352,7 +352,13 @@
         html.dark .invalid-input { color: #fb7185 !important; border-color: #fb7185 !important; background-color: rgb(244 63 94 / .12) !important; }
         .invalid-input:focus { border-color: #f43f5e !important; }
 
-        /* Class scheduler: every course gets its own hue (--h), tuned per theme */
+        /* Class scheduler: courses use shades around the accent color (--shift), tuned per theme */
+        :root { --accent-hue: 258; }
+        [data-accent="indigo"] { --accent-hue: 239; }
+        [data-accent="purple"] { --accent-hue: 271; }
+        [data-accent="fuchsia"] { --accent-hue: 292; }
+        [data-accent="emerald"] { --accent-hue: 160; }
+        .sched-class, .sched-dot { --h: calc(var(--accent-hue) + var(--shift, 0)); }
         .sched-class { background: hsl(var(--h) 85% 94%); color: hsl(var(--h) 60% 24%); border-left: 3px solid hsl(var(--h) 65% 48%); }
         html.dark .sched-class { background: hsl(var(--h) 38% 21%); color: hsl(var(--h) 75% 88%); border-left-color: hsl(var(--h) 65% 62%); }
         .sched-class:hover { filter: brightness(.97); }
@@ -370,6 +376,18 @@
         .time-opt:hover { background: rgb(var(--brand-500-rgb) / .15); }
         .time-opt:focus-visible { outline: 2px solid var(--brand-500); outline-offset: -2px; }
         .time-opt[aria-pressed="true"] { background: rgb(var(--brand-600-rgb)); color: #fff; }
+        .check-box {
+            -webkit-appearance: none; appearance: none; flex-shrink: 0; margin: 0; cursor: pointer;
+            width: 1.125rem; height: 1.125rem; border-radius: .3rem; border: 1.5px solid #94a3b8; background: transparent center/80% no-repeat;
+            transition: background-color .15s, border-color .15s;
+        }
+        html.dark .check-box { border-color: #475569; }
+        .check-box:hover { border-color: rgb(var(--brand-500-rgb)); }
+        .check-box:checked, html.dark .check-box:checked {
+            background-color: rgb(var(--brand-600-rgb)); border-color: rgb(var(--brand-600-rgb));
+            background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%223.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 6 9 17l-5-5%22/%3E%3C/svg%3E");
+        }
+        .check-box:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
         .day-btn { border: 1px solid var(--line); color: var(--muted); }
         .day-btn[aria-pressed="true"] { background: rgb(var(--brand-600-rgb)); border-color: rgb(var(--brand-600-rgb)); color: #fff; }
         .day-btn:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
@@ -948,7 +966,7 @@
                                 <span id="gwa-subject-count" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 dark:bg-brand-500/25 text-slate-700 dark:text-slate-200">3</span>
                             </div>
                             <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none">
-                                <input type="checkbox" id="gwa-use-units" checked onchange="calculateGwa()" class="rounded text-brand-600 focus:ring-brand-500 w-4 h-4">
+                                <input type="checkbox" id="gwa-use-units" checked onchange="calculateGwa()" class="check-box">
                                 <span>Weight by Credit Units</span>
                             </label>
                         </div>
@@ -1579,7 +1597,7 @@
         // HOME: CLASS SCHEDULER
         // =========================================================================
         const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-        const CLASS_HUES = [250, 160, 25, 205, 325, 85, 285, 45, 185, 0];
+        const CLASS_SHIFTS = [0, 30, -30, 15, -15]; // hue distance from the accent color, in degrees
         const HOUR_PX = 56;
         let editingClassId = null;
 
@@ -1592,11 +1610,11 @@
         }
         const fmtRange = c => `${fmtTime(c.start)} – ${fmtTime(c.end)}`;
 
-        // Entries of the same course (e.g. lecture + lab) share one color
-        function classHue(c) {
+        // Entries of the same course (e.g. lecture + lab) share one shade
+        function classShift(c) {
             const key = x => x.name.trim().toLowerCase();
             const names = [...new Set(appState.schedule.classes.map(key))];
-            return CLASS_HUES[Math.max(0, names.indexOf(key(c))) % CLASS_HUES.length];
+            return CLASS_SHIFTS[Math.max(0, names.indexOf(key(c))) % CLASS_SHIFTS.length];
         }
 
         // Classes sharing a day and overlapping in time. Back-to-back classes do not clash.
@@ -1659,7 +1677,7 @@
                 const details = escapeHtml(`${c.name}, ${DAY_NAMES[d]}, ${fmtRange(c)}, ${c.room}`);
                 return `<button type="button" onclick="openClassModal('${c.id}')" title="${details}" aria-label="Edit ${details}"
                     class="sched-class ${lanes > 1 ? 'is-conflict' : ''} absolute rounded-md px-1.5 ${height < 36 ? 'py-0.5' : 'py-1'} text-left overflow-hidden flex flex-col justify-start cursor-pointer"
-                    style="--h: ${classHue(c)}; top: ${top + 1}px; height: ${height}px; left: calc(${lane / lanes * 100}% + 2px); width: calc(${100 / lanes}% - 4px)">
+                    style="--shift: ${classShift(c)}; top: ${top + 1}px; height: ${height}px; left: calc(${lane / lanes * 100}% + 2px); width: calc(${100 / lanes}% - 4px)">
                     <span class="block w-full shrink-0 text-xs font-semibold leading-tight ${height < 70 ? 'truncate' : 'break-words'}">${escapeHtml(c.name)}</span>
                     ${height < 36 ? '' : `<span class="block w-full shrink-0 text-[10px] leading-tight truncate mt-0.5">${fmtRange(c)}</span>`}
                     ${height < 50 ? '' : `<span class="block w-full shrink-0 text-[10px] leading-tight truncate mt-0.5">${escapeHtml(c.room)}</span>`}
@@ -1693,7 +1711,7 @@
                             <h3 class="text-sm font-semibold mb-2 ${d === today ? 'text-brand-600 dark:text-brand-300' : 'text-slate-800 dark:text-slate-200'}">${name}${d === today ? ' · Today' : ''}</h3>
                             <div class="space-y-2">${list.map(c => `
                                 <button type="button" onclick="openClassModal('${c.id}')"
-                                    class="sched-class ${findConflicts(c).some(x => x.days.includes(d)) ? 'is-conflict' : ''} block w-full rounded-md px-3 py-2.5 text-left cursor-pointer" style="--h: ${classHue(c)}">
+                                    class="sched-class ${findConflicts(c).some(x => x.days.includes(d)) ? 'is-conflict' : ''} block w-full rounded-md px-3 py-2.5 text-left cursor-pointer" style="--shift: ${classShift(c)}">
                                     <span class="block text-sm font-semibold break-words">${escapeHtml(c.name)}</span>
                                     <span class="block text-xs mt-0.5 break-words">${fmtRange(c)} · ${escapeHtml(c.room)}</span>
                                 </button>`).join('')}
@@ -1722,7 +1740,7 @@
                             return `<div class="sched-row relative px-4 sm:px-5 py-3.5">
                                 <div class="${cols} gap-y-2.5 sm:items-center">
                                     <div class="col-span-4 sm:col-span-1 pr-24 sm:pr-0 min-w-0 flex items-start gap-3">
-                                        <span class="sched-dot mt-1.5" style="--h: ${classHue(c)}"></span>
+                                        <span class="sched-dot mt-1.5" style="--shift: ${classShift(c)}"></span>
                                         <div class="min-w-0">
                                             <p class="text-sm font-semibold text-slate-800 dark:text-slate-200 break-words">${escapeHtml(c.name)}</p>
                                             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 break-words">${escapeHtml([days, c.instructor].filter(Boolean).join(' · '))}</p>

@@ -136,6 +136,18 @@ const CS = { name: 'CS 101', units: '3', days: [0, 2], start: '09:00', end: '10:
     check('no JS errors', a.errors.length === 0, a.errors.join(' | '));
   }
 
+  // ---- Accent color ----
+  {
+    const a = await makeApp();
+    ['CS 101', 'Math', 'cs 101 '].forEach((name, i) => { a.w.openClassModal(); a.fill({ ...CS, name, days: [i] }); a.submit(); });
+    const shifts = [...a.d.querySelectorAll('#sched-list .sched-dot')].map(e => e.style.getPropertyValue('--shift').trim());
+    check('color: the first course uses the accent color itself', shifts[0] === '0', shifts.join());
+    check('color: another course gets another shade, the same course shares one', shifts[1] !== '0' && shifts[2] === '0', shifts.join());
+    const accents = [...a.d.querySelectorAll('[data-accent-btn]')].map(b => b.dataset.accentBtn).filter(x => x !== 'midnight');
+    check('color: every accent in Settings has a class color', accents.length > 0 &&
+      accents.every(x => html.includes(`[data-accent="${x}"] { --accent-hue:`)), accents.join());
+  }
+
   // ---- Time pickers ----
   {
     const a = await makeApp();
