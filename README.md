@@ -6,6 +6,9 @@ Deployed Using Vercel.com at [acadcalc.vercel.app](https://acadcalc.vercel.app/)
 
 ## Features
 
+### Class Scheduler (homepage)
+Build your weekly class timetable. Add each class with its course name or code, units, days, start and end time, room, and an optional instructor. Overlapping classes are flagged, and your total units are added up for you.
+
 ### Score Calculator
 Check your current percentage and see exactly what you need to hit specific targets (60%, 70%, 80%, or a custom goal). Results update live as you type, and scores can be sent directly to the Grade Calculator.
 

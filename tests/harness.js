@@ -31,9 +31,9 @@ const { JSDOM, VirtualConsole } = require('jsdom');
 const APP = process.argv[2] || path.join(__dirname, '..', 'index.html');
 const html = fs.readFileSync(APP, 'utf8');
 
-const STORAGE_KEY = 'acadcalc_state_v3';
-const BACKUP_KEY = 'acadcalc_state_v3_unreadable';
-const PREFOLD_KEY = 'acadcalc_state_v3_premerge';
+const STORAGE_KEY = 'scoregwa_state_v3';
+const BACKUP_KEY = 'scoregwa_state_v3_unreadable';
+const PREFOLD_KEY = 'scoregwa_state_v3_premerge';
 
 const notes = [];
 const failures = [];

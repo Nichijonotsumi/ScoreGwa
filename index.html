@@ -57,6 +57,7 @@
         /* Inline icon set (replaces Font Awesome) */
         :where(.fa-solid){flex-shrink:0;display:inline-block;width:1em;height:1em;vertical-align:-0.125em;background-color:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
         .fa-plus{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 12h14M12 5v14%22/%3E%3C/svg%3E")}
+        .fa-calendar{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%224%22 width=%2218%22 height=%2218%22 rx=%222%22/%3E%3Cpath d=%22M16 2v4M8 2v4M3 10h18%22/%3E%3C/svg%3E")}
         .fa-minus{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 12h14%22/%3E%3C/svg%3E")}
         .fa-award{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%228%22 r=%226%22/%3E%3Cpath d=%22M15.477 12.89 17 22l-5-3-5 3 1.523-9.11%22/%3E%3C/svg%3E")}
         .fa-sun{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%224%22/%3E%3Cpath d=%22M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41%22/%3E%3C/svg%3E")}
@@ -350,6 +351,19 @@
         .invalid-input { color: #e11d48 !important; border-color: #f43f5e !important; background-color: rgb(244 63 94 / .08) !important; }
         html.dark .invalid-input { color: #fb7185 !important; border-color: #fb7185 !important; background-color: rgb(244 63 94 / .12) !important; }
         .invalid-input:focus { border-color: #f43f5e !important; }
+
+        /* Class scheduler: every course gets its own hue (--h), tuned per theme */
+        .sched-class { background: hsl(var(--h) 85% 94%); color: hsl(var(--h) 60% 24%); border-left: 3px solid hsl(var(--h) 65% 48%); }
+        html.dark .sched-class { background: hsl(var(--h) 38% 21%); color: hsl(var(--h) 75% 88%); border-left-color: hsl(var(--h) 65% 62%); }
+        .sched-class:hover { filter: brightness(.97); }
+        html.dark .sched-class:hover { filter: brightness(1.15); }
+        .sched-class:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 1px; }
+        .sched-class.is-conflict { box-shadow: inset 0 0 0 1.5px #f43f5e; }
+        .sched-dot { width: .625rem; height: .625rem; border-radius: 999px; flex-shrink: 0; background: hsl(var(--h) 65% 52%); }
+        .sched-col { position: relative; border-left: 1px solid var(--line); background-image: linear-gradient(to bottom, var(--line) 1px, transparent 1px); background-size: 100% var(--hour); }
+        .day-btn { border: 1px solid var(--line); color: var(--muted); }
+        .day-btn[aria-pressed="true"] { background: rgb(var(--brand-600-rgb)); border-color: rgb(var(--brand-600-rgb)); color: #fff; }
+        .day-btn:focus-visible { outline: 2px solid var(--brand-500); outline-offset: 2px; }
 </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-brand-500 selection:text-white transition-colors duration-300">
@@ -452,7 +466,7 @@
                         <div class="space-y-1">
                             <p class="text-xs font-bold text-rose-900 dark:text-rose-200">Are you sure?</p>
                             <p class="text-[11px] text-rose-700 dark:text-rose-300/90 leading-relaxed">
-                                Pressing <strong>Yes</strong> will erase all your entered scores, custom subject/activity/quiz/exam names, added subjects, and GWA subjects, restoring the workspace to the original starting defaults. Your saved Academic Records folders are kept.
+                                Pressing <strong>Yes</strong> will erase all your entered scores, custom subject/activity/quiz/exam names, added subjects, GWA subjects, and class schedule, restoring the workspace to the original starting defaults. Your saved Academic Records folders are kept.
                             </p>
                         </div>
                     </div>
@@ -505,6 +519,69 @@
                 <button onclick="confirmSaveSubject()" id="save-subject-confirm-btn" class="py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold transition cursor-pointer">Save Subject</button>
             </div>
         </div>
+    </div>
+
+    <!-- Add / Edit Class Modal -->
+    <div id="class-modal" role="dialog" aria-modal="true" aria-labelledby="class-modal-title" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center sm:p-4 bg-slate-950/60 backdrop-blur-sm">
+        <form novalidate onsubmit="event.preventDefault(); saveClass();" oninput="refreshClassForm()" class="bg-white dark:bg-[#141a2b] border border-slate-200 dark:border-slate-700 keep-shadow rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-700/50 pb-4">
+                <h3 id="class-modal-title" class="font-bold text-slate-800 dark:text-slate-200 text-base">Add Class</h3>
+                <button type="button" onclick="closeClassModal()" class="p-2 rounded-xl text-slate-500 hover:text-slate-700 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-brand-500/15 transition cursor-pointer" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="grid grid-cols-4 gap-3">
+                <div class="col-span-3">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5" for="class-name">Course name / code</label>
+                    <input id="class-name" type="text" maxlength="60" autocomplete="off" placeholder="e.g. CS 101" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#1e2538] border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-200 focus:border-brand-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5" for="class-units">Units</label>
+                    <input id="class-units" type="number" min="0" max="4" step="any" inputmode="decimal" placeholder="3" oninput="capNumberInput(this, LIMITS.units, 'Units')" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#1e2538] border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-200 focus:border-brand-500 outline-none text-center">
+                </div>
+            </div>
+
+            <div>
+                <p id="class-days-label" class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Days of the week</p>
+                <div id="class-days" role="group" aria-labelledby="class-days-label" class="grid grid-cols-7 gap-1.5">
+                    <button type="button" class="day-btn py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer" data-day="0" aria-pressed="false" aria-label="Monday" onclick="toggleClassDay(this)">Mon</button>
+                    <button type="button" class="day-btn py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer" data-day="1" aria-pressed="false" aria-label="Tuesday" onclick="toggleClassDay(this)">Tue</button>
+                    <button type="button" class="day-btn py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer" data-day="2" aria-pressed="false" aria-label="Wednesday" onclick="toggleClassDay(this)">Wed</button>
+                    <button type="button" class="day-btn py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer" data-day="3" aria-pressed="false" aria-label="Thursday" onclick="toggleClassDay(this)">Thu</button>
+                    <button type="button" class="day-btn py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer" data-day="4" aria-pressed="false" aria-label="Friday" onclick="toggleClassDay(this)">Fri</button>
+                    <button type="button" class="day-btn py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer" data-day="5" aria-pressed="false" aria-label="Saturday" onclick="toggleClassDay(this)">Sat</button>
+                    <button type="button" class="day-btn py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer" data-day="6" aria-pressed="false" aria-label="Sunday" onclick="toggleClassDay(this)">Sun</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div class="min-w-0">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5" for="class-start">Start time</label>
+                    <input id="class-start" type="time" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#1e2538] border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-200 focus:border-brand-500 outline-none">
+                </div>
+                <div class="min-w-0">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5" for="class-end">End time</label>
+                    <input id="class-end" type="time" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#1e2538] border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-200 focus:border-brand-500 outline-none">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5" for="class-room">Room / Location</label>
+                <input id="class-room" type="text" maxlength="40" autocomplete="off" placeholder="e.g. Room 204" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#1e2538] border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-200 focus:border-brand-500 outline-none">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5" for="class-instructor">Instructor <span class="normal-case font-normal tracking-normal">(optional)</span></label>
+                <input id="class-instructor" type="text" maxlength="60" autocomplete="off" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#1e2538] border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-800 dark:text-slate-200 focus:border-brand-500 outline-none">
+            </div>
+
+            <p id="class-error" role="alert" class="hidden text-xs font-semibold text-rose-600 dark:text-rose-400"></p>
+            <p id="class-conflict" role="status" class="hidden text-xs text-amber-700 dark:text-amber-300 leading-relaxed break-words"></p>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onclick="closeClassModal()" class="py-3 rounded-xl bg-slate-100 dark:bg-[#1e2538] border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 transition cursor-pointer">Cancel</button>
+                <button type="submit" id="class-save-btn" class="py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold transition cursor-pointer">Add Class</button>
+            </div>
+        </form>
     </div>
 
     <!-- New Folder Modal -->
@@ -564,7 +641,17 @@
 
                 <!-- Navigation Menu -->
                 <nav class="hidden md:grid p-4 grid-cols-1 gap-1.5">
-                    <p class="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Calculators</p>
+                    <button onclick="switchTab('schedule')" id="nav-schedule" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 md:px-4 md:py-3.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-brand-500/10 hover:text-slate-900 dark:hover:text-slate-100 transition-all duration-200">
+                        <div class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#1e2538] text-slate-500 dark:text-brand-300 flex items-center justify-center shrink-0 transition-colors">
+                            <i class="fa-solid fa-calendar"></i>
+                        </div>
+                        <div class="text-left min-w-0">
+                            <div class="leading-tight truncate">Class Scheduler</div>
+                            <div class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Weekly timetable</div>
+                        </div>
+                    </button>
+
+                    <p class="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Calculators</p>
                     
                     <button onclick="switchTab('passing')" id="nav-passing" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 md:px-4 md:py-3.5 rounded-xl text-sm font-semibold transition-all duration-200 bg-brand-50 text-brand-700 shadow-xs">
                         <div class="w-8 h-8 rounded-lg bg-brand-600 text-white flex items-center justify-center shrink-0">
@@ -663,9 +750,27 @@
             </div>
 
             <!-- ===================================================================== -->
+            <!-- HOME: CLASS SCHEDULER                                                 -->
+            <!-- ===================================================================== -->
+            <section id="section-schedule" class="calculator-section space-y-6 compact-space">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 dark:text-slate-200 tracking-tight">Class Scheduler</h2>
+                        <p id="sched-summary" class="text-slate-500 dark:text-slate-400 text-sm mt-1"></p>
+                    </div>
+                    <button onclick="openClassModal()" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition cursor-pointer shrink-0">
+                        <i class="fa-solid fa-plus"></i> Add Class
+                    </button>
+                </div>
+                <div id="sched-view" class="space-y-6 compact-space">
+                    <!-- Rendered via JS -->
+                </div>
+            </section>
+
+            <!-- ===================================================================== -->
             <!-- 1. EXAM OR QUIZ PASSING CALCULATOR                                   -->
             <!-- ===================================================================== -->
-            <section id="section-passing" class="calculator-section space-y-6 compact-space">
+            <section id="section-passing" class="calculator-section hidden space-y-6 compact-space">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-brand-100 dark:bg-brand-500/20 text-brand-700 dark:text-brand-300 mb-2">
@@ -925,7 +1030,8 @@
 
     <!-- Mobile bottom tab bar -->
     <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#0b0f19]/95 backdrop-blur-xl border-t border-slate-200 dark:border-slate-700/50 pb-[env(safe-area-inset-bottom)]" aria-label="Main navigation">
-        <div class="grid grid-cols-4">
+        <div class="grid grid-cols-5">
+            <button type="button" class="mnav-btn" data-tab="schedule" onclick="switchTab('schedule')"><span class="mnav-ic"><i class="fa-solid fa-calendar"></i></span><span>Schedule</span></button>
             <button type="button" class="mnav-btn" data-tab="passing" onclick="switchTab('passing')"><span class="mnav-ic"><i class="fa-solid fa-bullseye"></i></span><span>Score</span></button>
             <button type="button" class="mnav-btn" data-tab="grade" onclick="switchTab('grade')"><span class="mnav-ic"><i class="fa-solid fa-layer-group"></i></span><span>Grades</span></button>
             <button type="button" class="mnav-btn" data-tab="gwa" onclick="switchTab('gwa')"><span class="mnav-ic"><i class="fa-solid fa-award"></i></span><span>GWA</span></button>
@@ -995,7 +1101,8 @@
 
         function getDefaultState() {
             return {
-                activeTab: 'passing',
+                activeTab: 'schedule',
+                schedule: { classes: [] },
                 recordsName: 'Academic Records',
                 open: {},
                 activeFolderId: '',
@@ -1039,6 +1146,27 @@
             } catch (e) {
                 return false;
             }
+        }
+
+        // Keep only schedule entries the timetable can draw
+        function cleanSchedule(schedule) {
+            const list = schedule && Array.isArray(schedule.classes) ? schedule.classes : [];
+            const isTime = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+            return {
+                classes: list
+                    .filter(c => c && Array.isArray(c.days) && isTime(c.start) && isTime(c.end) && c.start < c.end)
+                    .map(c => ({
+                        id: /^[\w-]+$/.test(c.id) ? String(c.id) : uid('class'),
+                        name: String(c.name || 'Untitled class'),
+                        units: Math.max(0, parseFloat(c.units) || 0),
+                        days: [0, 1, 2, 3, 4, 5, 6].filter(d => c.days.includes(d)),
+                        start: c.start,
+                        end: c.end,
+                        room: String(c.room || ''),
+                        instructor: String(c.instructor || '')
+                    }))
+                    .filter(c => c.days.length > 0)
+            };
         }
 
         function quarantineAndReset(raw) {
@@ -1127,6 +1255,7 @@
                 return {
                     ...def,
                     ...parsed,
+                    schedule: cleanSchedule(parsed.schedule),
                     ui: { ...def.ui, ...(parsed.ui || {}) },
                     passing: { ...def.passing, ...(parsed.passing || {}) },
                     gwa: { ...def.gwa, ...(parsed.gwa || {}) }
@@ -1139,6 +1268,57 @@
             }
         }
 
+        // ---------- Saves from before the rename (AcadCalc -> ScoreGwa) ----------
+        const OLD_STORAGE_KEY = 'acadcalc_state_v3';
+        const OLD_DATA_CHECKED_KEY = 'scoregwa_old_data_checked';
+
+        // True when a save holds nothing the user entered in the calculators or records.
+        // The app saves as soon as it opens, so a save existing does not mean it was used.
+        function isBlankSave(state) {
+            const work = s => JSON.stringify(
+                [s.semesters, s.gwa, s.folders || [], s.passing.score, s.passing.total, s.passing.customPct],
+                (key, value) => (key === 'id' || (key === 'done' && !value) ? undefined : value)
+            );
+            try {
+                return work(state) === work(getDefaultState());
+            } catch (e) {
+                return false; // unfamiliar shape: assume it matters
+            }
+        }
+
+        // Runs once per browser. Copies the old save over when ScoreGwa has no save of its own,
+        // or only a blank one. The old save is never changed or deleted. Returns true when work came back.
+        function adoptOldSave() {
+            try {
+                if (localStorage.getItem(OLD_DATA_CHECKED_KEY)) return false;
+                const oldRaw = localStorage.getItem(OLD_STORAGE_KEY);
+                const newRaw = localStorage.getItem(STORAGE_KEY);
+                const parse = raw => { try { return JSON.parse(raw); } catch (e) { return null; } };
+                let restored = false;
+
+                if (oldRaw && (!newRaw || isBlankSave(parse(newRaw)))) {
+                    const oldState = parse(oldRaw);
+                    if (oldState && typeof oldState === 'object') {
+                        // Classes may already have been added since the rename: keep them
+                        const current = parse(newRaw);
+                        if (current && current.schedule) oldState.schedule = current.schedule;
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(oldState));
+                        restored = !isBlankSave(oldState);
+                    } else if (!newRaw) {
+                        localStorage.setItem(STORAGE_KEY, oldRaw); // unreadable: loadState() sets it aside and says so
+                    }
+                    const oldTheme = localStorage.getItem('acadcalc_theme');
+                    if (oldTheme && localStorage.getItem('scoregwa_theme') !== 'light') localStorage.setItem('scoregwa_theme', oldTheme);
+                }
+                // Remembered, so a later Reset Defaults does not bring the old data back
+                localStorage.setItem(OLD_DATA_CHECKED_KEY, '1');
+                return restored;
+            } catch (e) {
+                return false; // storage unavailable: try again on the next visit
+            }
+        }
+
+        const oldSaveRestored = adoptOldSave();
         let appState = loadState();
         // The dedicated theme key is the source of truth (defaults to dark)
         try {
@@ -1378,11 +1558,304 @@
                 else b.removeAttribute('aria-current');
             });
 
+            if (tabName === 'schedule') renderSchedule();
             if (tabName === 'years') renderAcademicRecords();
             if (tabName === 'folder') renderFolderView();
             renderSidebarFolders();
             window.scrollTo({ top: 0 });
         }
+
+        // =========================================================================
+        // HOME: CLASS SCHEDULER
+        // =========================================================================
+        const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        const CLASS_HUES = [250, 160, 25, 205, 325, 85, 285, 45, 185, 0];
+        const HOUR_PX = 56;
+        let editingClassId = null;
+
+        const toMinutes = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+        const todayIndex = () => (new Date().getDay() + 6) % 7; // Monday = 0
+
+        function fmtTime(t) {
+            const h = Number(t.slice(0, 2));
+            return `${h % 12 || 12}:${t.slice(3, 5)} ${h < 12 ? 'AM' : 'PM'}`;
+        }
+        const fmtRange = c => `${fmtTime(c.start)} – ${fmtTime(c.end)}`;
+
+        // Entries of the same course (e.g. lecture + lab) share one color
+        function classHue(c) {
+            const key = x => x.name.trim().toLowerCase();
+            const names = [...new Set(appState.schedule.classes.map(key))];
+            return CLASS_HUES[Math.max(0, names.indexOf(key(c))) % CLASS_HUES.length];
+        }
+
+        // Classes sharing a day and overlapping in time. Back-to-back classes do not clash.
+        function findConflicts(c) {
+            return appState.schedule.classes
+                .filter(o => o.id !== c.id && o.start < c.end && c.start < o.end)
+                .map(o => ({ other: o, days: o.days.filter(d => c.days.includes(d)) }))
+                .filter(x => x.days.length > 0);
+        }
+
+        function describeConflicts(clashes) {
+            return 'Overlaps with ' + clashes
+                .map(x => `${x.other.name} (${x.days.map(d => DAY_NAMES[d].slice(0, 3)).join(', ')}, ${fmtRange(x.other)})`)
+                .join('; ');
+        }
+
+        function classesOn(day) {
+            return appState.schedule.classes
+                .filter(c => c.days.includes(day))
+                .sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
+        }
+
+        // Put overlapping classes side by side: each gets a lane, and knows how many lanes its group uses
+        function layoutDay(day) {
+            const placed = [];
+            let group = [];
+            let groupEnd = '';
+            const closeGroup = () => {
+                const lanes = Math.max(0, ...group.map(p => p.lane + 1));
+                group.forEach(p => { p.lanes = lanes; });
+                group = [];
+                groupEnd = '';
+            };
+            classesOn(day).forEach(c => {
+                if (group.length && c.start >= groupEnd) closeGroup();
+                let lane = 0;
+                while (group.some(p => p.lane === lane && p.c.end > c.start)) lane++;
+                const p = { c, lane, lanes: 1 };
+                group.push(p);
+                placed.push(p);
+                if (c.end > groupEnd) groupEnd = c.end;
+            });
+            closeGroup();
+            return placed;
+        }
+
+        function renderTimetable() {
+            const classes = appState.schedule.classes;
+            // Weekends only take up space when something is scheduled on them
+            const days = DAY_NAMES.map((_, i) => i).filter(i => i < 5 || classes.some(c => c.days.includes(i)));
+            const first = Math.min(8, ...classes.map(c => Math.floor(toMinutes(c.start) / 60)));
+            const last = Math.max(17, ...classes.map(c => Math.ceil(toMinutes(c.end) / 60)));
+            const hours = Array.from({ length: last - first }, (_, i) => first + i);
+            const cols = `grid-template-columns: 3.5rem repeat(${days.length}, minmax(0, 1fr))`;
+            const today = todayIndex();
+
+            const block = (d, { c, lane, lanes }) => {
+                const top = (toMinutes(c.start) - first * 60) / 60 * HOUR_PX;
+                const height = Math.max(20, (toMinutes(c.end) - toMinutes(c.start)) / 60 * HOUR_PX - 2);
+                const details = escapeHtml(`${c.name}, ${DAY_NAMES[d]}, ${fmtRange(c)}, ${c.room}`);
+                return `<button type="button" onclick="openClassModal('${c.id}')" title="${details}" aria-label="Edit ${details}"
+                    class="sched-class ${lanes > 1 ? 'is-conflict' : ''} absolute rounded-md px-1.5 ${height < 36 ? 'py-0.5' : 'py-1'} text-left overflow-hidden flex flex-col justify-start cursor-pointer"
+                    style="--h: ${classHue(c)}; top: ${top + 1}px; height: ${height}px; left: calc(${lane / lanes * 100}% + 2px); width: calc(${100 / lanes}% - 4px)">
+                    <span class="block w-full shrink-0 text-xs font-semibold leading-tight ${height < 70 ? 'truncate' : 'break-words'}">${escapeHtml(c.name)}</span>
+                    ${height < 36 ? '' : `<span class="block w-full shrink-0 text-[10px] leading-tight truncate mt-0.5">${fmtRange(c)}</span>`}
+                    ${height < 50 ? '' : `<span class="block w-full shrink-0 text-[10px] leading-tight truncate mt-0.5">${escapeHtml(c.room)}</span>`}
+                </button>`;
+            };
+
+            return `
+                <div id="sched-timetable" class="hidden lg:block bg-white dark:bg-[#141a2b] rounded-2xl border border-slate-200/80 dark:border-slate-700/60 overflow-hidden">
+                    <div class="grid" style="${cols}; border-bottom: 1px solid var(--line)">
+                        <div></div>
+                        ${days.map(d => `<div class="py-3 text-center text-xs font-semibold ${d === today ? 'text-brand-600 dark:text-brand-300' : 'text-slate-500 dark:text-slate-400'}" ${d === today ? 'aria-current="date"' : ''}>${DAY_NAMES[d]}</div>`).join('')}
+                    </div>
+                    <div class="grid" style="${cols}; --hour: ${HOUR_PX}px; height: ${hours.length * HOUR_PX}px">
+                        <div>
+                            ${hours.map(h => `<div class="pr-2 pt-1 text-right text-[10px] text-slate-500 dark:text-slate-400" style="height: ${HOUR_PX}px">${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}</div>`).join('')}
+                        </div>
+                        ${days.map(d => `<div class="sched-col">${layoutDay(d).map(p => block(d, p)).join('')}</div>`).join('')}
+                    </div>
+                </div>`;
+        }
+
+        // Phones and tablets: the week as a list of days
+        function renderAgenda() {
+            const today = todayIndex();
+            return `
+                <div id="sched-agenda" class="lg:hidden space-y-5">
+                    ${DAY_NAMES.map((name, d) => {
+                        const list = classesOn(d);
+                        if (!list.length) return '';
+                        return `<div>
+                            <h3 class="text-sm font-semibold mb-2 ${d === today ? 'text-brand-600 dark:text-brand-300' : 'text-slate-800 dark:text-slate-200'}">${name}${d === today ? ' · Today' : ''}</h3>
+                            <div class="space-y-2">${list.map(c => `
+                                <button type="button" onclick="openClassModal('${c.id}')"
+                                    class="sched-class ${findConflicts(c).some(x => x.days.includes(d)) ? 'is-conflict' : ''} block w-full rounded-md px-3 py-2.5 text-left cursor-pointer" style="--h: ${classHue(c)}">
+                                    <span class="block text-sm font-semibold break-words">${escapeHtml(c.name)}</span>
+                                    <span class="block text-xs mt-0.5 break-words">${fmtRange(c)} · ${escapeHtml(c.room)}</span>
+                                </button>`).join('')}
+                            </div>
+                        </div>`;
+                    }).join('')}
+                </div>`;
+        }
+
+        function renderClassList() {
+            return `
+                <div class="bg-white dark:bg-[#141a2b] rounded-2xl border border-slate-200/80 dark:border-slate-700/60 overflow-hidden">
+                    <h3 class="px-4 sm:px-5 py-4 text-sm font-semibold text-slate-800 dark:text-slate-200 border-b border-slate-100 dark:border-slate-700/50">All classes</h3>
+                    <div id="sched-list" class="divide-y divide-slate-100 dark:divide-slate-700/50">
+                        ${appState.schedule.classes.map(c => {
+                            const clashes = findConflicts(c);
+                            return `<div class="px-4 sm:px-5 py-3.5 flex items-start gap-3">
+                                <span class="sched-dot mt-1.5" style="--h: ${classHue(c)}"></span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-semibold text-slate-800 dark:text-slate-200 break-words">${escapeHtml(c.name)} <span class="font-normal text-slate-500 dark:text-slate-400">· ${c.units} ${c.units === 1 ? 'unit' : 'units'}</span></p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 break-words">${c.days.map(d => DAY_NAMES[d].slice(0, 3)).join(', ')} · ${fmtRange(c)}</p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 break-words">${escapeHtml([c.room, c.instructor].filter(Boolean).join(' · '))}</p>
+                                    ${clashes.length ? `<p class="text-xs text-rose-600 dark:text-rose-400 mt-1 break-words">${escapeHtml(describeConflicts(clashes))}</p>` : ''}
+                                </div>
+                                <div class="flex items-center shrink-0">
+                                    <button type="button" onclick="openClassModal('${c.id}')" aria-label="Edit ${escapeHtml(c.name)}" title="Edit" class="p-2.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-brand-600 dark:hover:text-slate-100 transition cursor-pointer"><i class="fa-solid fa-pen text-sm"></i></button>
+                                    <button type="button" onclick="removeClass('${c.id}', this)" aria-label="Delete ${escapeHtml(c.name)}" title="Delete" class="p-2.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"><i class="fa-solid fa-trash-can text-sm"></i></button>
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>`;
+        }
+
+        function renderSchedule() {
+            const classes = appState.schedule.classes;
+            const units = Math.round(classes.reduce((sum, c) => sum + c.units, 0) * 100) / 100;
+            document.getElementById('sched-summary').textContent = classes.length
+                ? `${classes.length} ${classes.length === 1 ? 'class' : 'classes'} · ${units} ${units === 1 ? 'unit' : 'units'}`
+                : 'Plan your week by adding the classes you are taking.';
+            document.getElementById('sched-view').innerHTML = classes.length
+                ? renderTimetable() + renderAgenda() + renderClassList()
+                : `<div class="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 px-6 py-14 text-center">
+                        <i class="fa-solid fa-calendar text-3xl text-slate-400"></i>
+                        <p class="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200">No classes yet</p>
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Your weekly timetable appears here once you add your first class.</p>
+                   </div>`;
+        }
+
+        // ---- Add / Edit Class modal ----
+        function openClassModal(id) {
+            const c = appState.schedule.classes.find(x => x.id === id);
+            editingClassId = c ? c.id : null;
+            ['name', 'units', 'start', 'end', 'room', 'instructor'].forEach(f => {
+                document.getElementById(`class-${f}`).value = c ? c[f] : '';
+            });
+            document.querySelectorAll('#class-days .day-btn').forEach(b => {
+                b.setAttribute('aria-pressed', String(!!c && c.days.includes(Number(b.dataset.day))));
+            });
+            document.getElementById('class-modal-title').textContent = c ? 'Edit Class' : 'Add Class';
+            document.getElementById('class-save-btn').textContent = c ? 'Save Changes' : 'Add Class';
+            refreshClassForm();
+            const modal = document.getElementById('class-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (!c) setTimeout(() => document.getElementById('class-name').focus(), 0);
+        }
+
+        function closeClassModal() {
+            const modal = document.getElementById('class-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            editingClassId = null;
+        }
+
+        function toggleClassDay(btn) {
+            btn.setAttribute('aria-pressed', String(btn.getAttribute('aria-pressed') !== 'true'));
+            refreshClassForm();
+        }
+
+        function readClassForm() {
+            const val = f => document.getElementById(`class-${f}`).value.trim();
+            return {
+                id: editingClassId,
+                name: val('name').slice(0, 60),
+                units: val('units'),
+                days: Array.from(document.querySelectorAll('#class-days [aria-pressed="true"]')).map(b => Number(b.dataset.day)),
+                start: val('start'),
+                end: val('end'),
+                room: val('room').slice(0, 40),
+                instructor: val('instructor').slice(0, 60)
+            };
+        }
+
+        // First problem with the form as [field, message], or null when it can be saved
+        function classFormProblem(c) {
+            const units = parseFloat(c.units);
+            if (!c.name) return ['name', 'Enter the course name or code.'];
+            if (isNaN(units) || units < 0 || units > LIMITS.units) return ['units', `Enter the units, from 0 to ${LIMITS.units}.`];
+            if (!c.days.length) return ['days', 'Pick at least one day.'];
+            if (!c.start) return ['start', 'Enter the start time.'];
+            if (!c.end) return ['end', 'Enter the end time.'];
+            if (c.end <= c.start) return ['end', 'The end time must be later than the start time.'];
+            if (!c.room) return ['room', 'Enter the room or location.'];
+            return null;
+        }
+
+        // Runs on every change: clears the last error and previews any overlap
+        function refreshClassForm() {
+            document.getElementById('class-error').classList.add('hidden');
+            document.querySelectorAll('#class-modal .invalid-input').forEach(el => el.classList.remove('invalid-input'));
+            const c = readClassForm();
+            const clashes = c.start && c.end && c.start < c.end ? findConflicts(c) : [];
+            const note = document.getElementById('class-conflict');
+            note.classList.toggle('hidden', !clashes.length);
+            note.textContent = clashes.length ? `${describeConflicts(clashes)}. You can still save it.` : '';
+        }
+
+        function saveClass() {
+            const c = readClassForm();
+            const problem = classFormProblem(c);
+            if (problem) {
+                const [field, message] = problem;
+                const error = document.getElementById('class-error');
+                error.textContent = message;
+                error.classList.remove('hidden');
+                const el = field === 'days'
+                    ? document.querySelector('#class-days .day-btn')
+                    : document.getElementById(`class-${field}`);
+                if (field !== 'days') el.classList.add('invalid-input');
+                el.focus();
+                return;
+            }
+            c.units = parseFloat(c.units);
+            const list = appState.schedule.classes;
+            const at = list.findIndex(x => x.id === editingClassId);
+            if (at > -1) list[at] = c;
+            else list.push({ ...c, id: uid('class') });
+            saveState();
+            closeClassModal();
+            renderSchedule();
+            showToast(at > -1 ? `Updated ${c.name}` : `Added ${c.name}`);
+        }
+
+        // The first press asks, the second press deletes
+        function removeClass(id, btn) {
+            const c = appState.schedule.classes.find(x => x.id === id);
+            if (!c) return;
+            if (!btn.dataset.armed) {
+                const icon = btn.innerHTML;
+                const label = btn.getAttribute('aria-label');
+                btn.dataset.armed = '1';
+                btn.textContent = 'Delete?';
+                btn.setAttribute('aria-label', `Press again to delete ${c.name}`);
+                btn.style.color = '#f43f5e';
+                setTimeout(() => {
+                    delete btn.dataset.armed;
+                    btn.innerHTML = icon;
+                    btn.setAttribute('aria-label', label);
+                    btn.style.color = '';
+                }, 3000);
+                return;
+            }
+            appState.schedule.classes = appState.schedule.classes.filter(x => x.id !== id);
+            saveState();
+            renderSchedule();
+            showToast(`Deleted ${c.name}`);
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !document.getElementById('class-modal').classList.contains('hidden')) closeClassModal();
+        });
 
         // =========================================================================
         // 1. EXAM OR QUIZ PASSING CALCULATOR LOGIC
@@ -3053,11 +3526,25 @@
             document.getElementById('gwa-use-units').checked = appState.gwa.useUnits;
             renderGwaSubjects();
 
-            // Activate saved tab
-            switchTab(appState.activeTab || 'passing');
+            switchTab(appState.activeTab);
         }
 
-        window.addEventListener('DOMContentLoaded', hydrateUI);
+        // The scheduler is the homepage: every new visit starts there.
+        // Refreshing the page mid-visit stays on the tab that was open.
+        function pickStartTab() {
+            let midVisit = false;
+            try {
+                midVisit = sessionStorage.getItem('scoregwa_visit') === '1';
+                sessionStorage.setItem('scoregwa_visit', '1');
+            } catch (e) {}
+            if (!midVisit || !document.getElementById(`section-${appState.activeTab}`)) appState.activeTab = 'schedule';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            pickStartTab();
+            hydrateUI();
+            if (oldSaveRestored && storageIssue !== 'read') showToast('Your saved AcadCalc data was restored');
+        });
     </script>
 </body>
 </html>

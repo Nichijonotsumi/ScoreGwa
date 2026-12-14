@@ -6,7 +6,9 @@
   "scripts": {
     "test": "node tests/harness.js",
     "test:layout": "node tests/layout-check.js",
-    "test:limits": "node tests/limits-check.js"
+    "test:limits": "node tests/limits-check.js",
+    "test:schedule": "node tests/schedule-check.js",
+    "test:rename": "node tests/rename-check.js"
   },
   "devDependencies": {
     "jsdom": "^31.2.0"
